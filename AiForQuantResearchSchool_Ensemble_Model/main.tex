@@ -1,0 +1,285 @@
+\documentclass[11pt]{article}
+
+% ======= PACKAGES =======
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{tcolorbox}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{graphicx}   % for logo
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+% ======= COLORS =======
+\definecolor{aiqrBlack}{RGB}{15,15,15}
+\definecolor{aiqrGold}{RGB}{199,161,0}
+\definecolor{aiqrBlue}{RGB}{28,88,174}
+
+% ======= SHORTCUTS =======
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+
+% ======= TITLE =======
+\title{Decision Trees and Ensemble Models}
+\author{AI for Quant Research}
+\date{\today}
+
+% Title data
+\def\logofile{logo.jpg}
+\def\contactmail{aiforquantresearch@gmail.com}
+\def\updatedate{October 2025}
+
+\begin{document}
+
+\maketitle
+
+% ======= LOGO UNDER TITLE =======
+\begin{center}
+    \vspace{-0.5cm}
+    \includegraphics[width=0.25\textwidth]{\logofile}
+    \vspace{0.5cm}
+\end{center}
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+Ensemble models are a class of powerful machine learning methods that combine multiple base models (also known as weak learners) to form a single, strong predictive model. By combining predictions from several models, ensemble methods can reduce variance, improve bias, and enhance overall predictive performance. A common base model for ensemble methods is the \textbf{decision tree}.
+
+This course will first explain decision trees in detail and then dive into ensemble methods such as bagging, boosting, random forests, and stacking, providing mathematical explanations and detailed algorithms for each method.
+
+\section{Decision Trees}
+\subsection{Overview}
+A decision tree is a tree-based model that splits the data recursively based on feature values to predict the target variable. Each internal node represents a decision based on the value of a feature, each branch corresponds to an outcome of the decision, and each leaf node represents the predicted output.
+
+Decision trees are highly interpretable and can be used for both classification and regression tasks.
+
+\subsection{Algorithm}
+The decision tree algorithm proceeds as follows:
+\begin{enumerate}
+    \item Start with the entire dataset at the root.
+    \item At each node, select the best feature to split the data based on a certain criterion (e.g., Gini impurity for classification, or variance reduction for regression).
+    \item Recursively split the dataset into subsets, based on the selected feature, until a stopping criterion is met (e.g., maximum depth, minimum samples per leaf).
+    \item Assign a prediction (e.g., majority class for classification, or mean value for regression) to each leaf node.
+\end{enumerate}
+
+\subsection{Splitting Criteria}
+For classification tasks, common splitting criteria include:
+\begin{itemize}
+    \item \textbf{Gini Impurity}: Measures the probability of incorrectly classifying a randomly chosen element:
+    \[
+    Gini = 1 - \sum_{i=1}^{C} p_i^2
+    \]
+    where \( p_i \) is the proportion of instances in class \( i \), and \( C \) is the number of classes.
+    
+    \item \textbf{Information Gain}: Measures the reduction in entropy after splitting:
+    \[
+    \text{Information Gain} = H(D) - \sum_{v \in V} \frac{|D_v|}{|D|} H(D_v)
+    \]
+    where \( H(D) \) is the entropy of the dataset \( D \), and \( D_v \) is the subset of \( D \) where feature \( v \) takes a specific value.
+\end{itemize}
+
+For regression tasks, the most common criterion is:
+\begin{itemize}
+    \item \textbf{Variance Reduction}: Measures the reduction in variance after a split:
+    \[
+    \text{Variance Reduction} = \text{Var}(D) - \sum_{v \in V} \frac{|D_v|}{|D|} \text{Var}(D_v)
+    \]
+    where \( \text{Var}(D) \) is the variance of the dataset \( D \).
+\end{itemize}
+
+\subsection{Advantages and Disadvantages}
+\begin{itemize}
+    \item \textbf{Advantages}: 
+    \begin{itemize}
+        \item Highly interpretable.
+        \item Can handle both categorical and continuous data.
+        \item Requires little data preprocessing (no need for scaling).
+    \end{itemize}
+    \item \textbf{Disadvantages}:
+    \begin{itemize}
+        \item Prone to overfitting, especially when the tree is deep.
+        \item Sensitive to small changes in the data.
+    \end{itemize}
+\end{itemize}
+
+\section{Bagging (Bootstrap Aggregating)}
+\subsection{Overview}
+Bagging, short for Bootstrap Aggregating, is an ensemble technique designed to reduce the variance of machine learning algorithms, particularly high-variance models such as decision trees. Bagging works by creating multiple subsets of the original dataset, training a separate model on each subset, and then averaging their predictions for regression or taking the majority vote for classification.
+
+\subsection{Mathematical Foundation}
+The key concept behind bagging is the use of \textbf{bootstrap sampling}, where multiple training sets are generated by sampling with replacement from the original dataset. Formally, given a dataset \( D = \{(x_1, y_1), \dots, (x_n, y_n)\} \), we create \( K \) bootstrap samples \( D_1, D_2, \dots, D_K \), each of size \( n \). Each sample is used to train a separate model, \( f_1, f_2, \dots, f_K \).
+
+For regression, the final prediction \( \hat{y} \) is obtained by averaging the predictions:
+\[
+\hat{y} = \frac{1}{K} \sum_{k=1}^{K} f_k(x)
+\]
+For classification, the final prediction is obtained by majority vote:
+\[
+\hat{y} = \text{mode}\{f_1(x), f_2(x), \dots, f_K(x)\}
+\]
+
+\subsection{Algorithm}
+\begin{enumerate}
+    \item For \( k = 1, 2, \dots, K \):
+    \begin{itemize}
+        \item Draw a bootstrap sample \( D_k \) by sampling \( n \) instances with replacement from the original dataset.
+        \item Train a base learner \( f_k \) on the bootstrap sample \( D_k \).
+    \end{itemize}
+    \item For a new input \( x \), the final prediction is obtained by averaging the outputs of all base learners for regression, or by majority vote for classification.
+\end{enumerate}
+
+\subsection{Why Bagging Works}
+Bagging reduces the variance of the model by averaging predictions from multiple models trained on different subsets of data. Each model may overfit to its particular training set, but by averaging, the overall ensemble model is more stable and less prone to overfitting. Mathematically, the variance of the ensemble prediction is reduced:
+\[
+\text{Var}(\hat{y}) = \frac{1}{K} \sum_{k=1}^{K} \text{Var}(\hat{y}_k)
+\]
+Thus, as \( K \) increases, the variance of the ensemble decreases, leading to more accurate and reliable predictions.
+
+\section{Random Forests}
+\subsection{Overview}
+Random Forest is a specific implementation of bagging applied to decision trees. In addition to training decision trees on different bootstrap samples, Random Forests add another layer of randomness by selecting a random subset of features at each split during tree construction. This additional randomness helps to reduce overfitting even further and increases the generalization ability of the model.
+
+\subsection{Mathematical Foundation}
+At each node of a decision tree, rather than considering all features for splitting, Random Forest randomly selects a subset of \( m \) features (where \( m \leq d \), and \( d \) is the total number of features). The best split is chosen from this subset of features.
+
+For classification, the final prediction is the majority vote among all decision trees:
+\[
+\hat{y} = \text{mode}\{T_1(x), T_2(x), \dots, T_K(x)\}
+\]
+For regression, the final prediction is the average of all trees:
+\[
+\hat{y} = \frac{1}{K} \sum_{k=1}^{K} T_k(x)
+\]
+
+\subsection{Algorithm}
+\begin{enumerate}
+    \item For \( k = 1, 2, \dots, K \) (where \( K \) is the number of trees):
+    \begin{itemize}
+        \item Draw a bootstrap sample \( D_k \) from the original data.
+        \item Train a decision tree \( T_k \) on \( D_k \), but at each node, choose the best split from a random subset of features.
+    \end{itemize}
+    \item For a new input \( x \), the final prediction is made by majority vote (classification) or by averaging (regression) the predictions from all trees.
+\end{enumerate}
+
+\subsection{Why Random Forests Work}
+Random Forests introduce two sources of randomness: sampling data points with replacement (bootstrap) and selecting a random subset of features at each node split. This reduces the correlation between individual trees and thus lowers the variance of the ensemble model, improving accuracy and reducing the likelihood of overfitting.
+
+\section{Boosting}
+\subsection{Overview}
+Boosting is another popular ensemble technique that sequentially builds models, where each subsequent model attempts to correct the errors of its predecessor. Unlike bagging, where models are trained independently, boosting trains models in sequence, with each model focusing on the mistakes made by the previous ones.
+
+\subsection{Mathematical Foundation}
+Boosting involves training models \( f_1, f_2, \dots, f_K \), where each model focuses on the residual errors of the previous model. The idea is that weak learners (models with low performance individually) can be combined to form a strong learner.
+
+Formally, the boosting algorithm optimizes a weighted loss function:
+\[
+L(\alpha, f) = \sum_{i=1}^{n} w_i \mathbb{I}(f(x_i) \neq y_i)
+\]
+where \( w_i \) are weights that adjust based on whether the instance \( (x_i, y_i) \) was misclassified by the previous model. Misclassified instances receive higher weights, forcing the next model to focus on these difficult cases.
+
+\subsection{AdaBoost (Adaptive Boosting)}
+AdaBoost is one of the most popular boosting algorithms. It adjusts the weights of the training examples at each iteration, so that subsequent weak learners focus more on the hard-to-classify examples.
+
+\begin{enumerate}
+    \item Initialize weights \( w_i = \frac{1}{n} \) for all \( i \).
+    \item For \( k = 1, 2, \dots, K \):
+    \begin{itemize}
+        \item Train a weak learner \( f_k \) on the weighted dataset.
+        \item Calculate the error of the model:
+        \[
+        \text{error}_k = \sum_{i=1}^{n} w_i \mathbb{I}(f_k(x_i) \neq y_i)
+        \]
+        \item Compute the model's weight:
+        \[
+        \alpha_k = \frac{1}{2} \ln\left(\frac{1 - \text{error}_k}{\text{error}_k}\right)
+        \]
+        \item Update the weights of the instances:
+        \[
+        w_i \leftarrow w_i \exp(-\alpha_k y_i f_k(x_i))
+        \]
+        Normalize the weights so they sum to 1.
+    \end{itemize}
+    \item The final prediction is a weighted vote of all models:
+    \[
+    F(x) = \text{sign}\left(\sum_{k=1}^{K} \alpha_k f_k(x)\right)
+    \]
+\end{enumerate}
+
+\subsection{Why Boosting Works}
+Boosting works by combining weak learners that perform slightly better than random guessing. By focusing on the mistakes made by earlier models, boosting progressively improves the model’s performance. Each new model tries to reduce the residual errors of the previous models, making the final ensemble a strong learner.
+
+\section{Gradient Boosting}
+\subsection{Overview}
+Gradient Boosting is a generalization of boosting that optimizes any differentiable loss function. It uses gradient descent to minimize the residuals from the previous models, making it a flexible and powerful technique.
+
+\subsection{Mathematical Foundation}
+The goal of Gradient Boosting is to minimize a given loss function \( L(y, F(x)) \). At each iteration, the model adds a new weak learner that fits the negative gradient of the loss function with respect to the model's prediction.
+
+The objective is to find the weak learner \( f_k \) that minimizes the residual errors:
+\[
+r_i = -\frac{\partial L(y_i, F_{k-1}(x_i))}{\partial F_{k-1}(x_i)}
+\]
+The model is updated iteratively:
+\[
+F_k(x) = F_{k-1}(x) + \eta f_k(x)
+\]
+where \( \eta \) is the learning rate, which controls the contribution of each weak learner.
+
+\subsection{Algorithm}
+\begin{enumerate}
+    \item Initialize the model with a constant prediction:
+    \[
+    F_0(x) = \arg\min_c \sum_{i=1}^{n} L(y_i, c)
+    \]
+    \item For \( k = 1, 2, \dots, K \):
+    \begin{itemize}
+        \item Compute the residuals (negative gradients):
+        \[
+        r_i = -\frac{\partial L(y_i, F_{k-1}(x_i))}{\partial F_{k-1}(x_i)}
+        \]
+        \item Fit a weak learner \( f_k(x) \) to the residuals.
+        \item Update the model:
+        \[
+        F_k(x) = F_{k-1}(x) + \eta f_k(x)
+        \]
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Why Gradient Boosting Works}
+Gradient Boosting works by iteratively improving the model by reducing the residual errors using gradient descent. This approach is highly flexible because it can optimize any differentiable loss function, making Gradient Boosting suitable for both regression and classification tasks. It forms the foundation for advanced models like XGBoost and LightGBM.
+
+\section{Stacking}
+\subsection{Overview}
+Stacking is a meta-learning technique that combines multiple models (base learners) by training a meta-model that learns how to best combine the predictions of the base learners. This allows stacking to exploit the strengths of different models and produce better overall performance.
+
+\subsection{Algorithm}
+\begin{enumerate}
+    \item Train several base models \( f_1, f_2, \dots, f_K \) on the training data.
+    \item Use the predictions of the base models to create a new dataset (meta-features).
+    \item Train a meta-model \( g \) on these meta-features to learn how to best combine the base models' predictions.
+    \item The final prediction is made by using the meta-model's output:
+    \[
+    \hat{y} = g(f_1(x), f_2(x), \dots, f_K(x))
+    \]
+\end{enumerate}
+
+\subsection{Why Stacking Works}
+Stacking leverages the strengths of multiple base models by combining them in a way that reduces their individual weaknesses. The meta-model learns to make predictions based on the strengths and weaknesses of the base models, leading to improved overall performance.
+
+
+\end{document}

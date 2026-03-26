@@ -1,0 +1,166 @@
+\documentclass[11pt]{article}
+
+% ======= PACKAGES =======
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{tcolorbox}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{graphicx}   % for logo
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+% ======= COLORS =======
+\definecolor{aiqrBlack}{RGB}{15,15,15}
+\definecolor{aiqrGold}{RGB}{199,161,0}
+\definecolor{aiqrBlue}{RGB}{28,88,174}
+
+% ======= SHORTCUTS =======
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+
+% ======= TITLE =======
+\title{Support Vector Machines}
+\author{AI for Quant Research}
+\date{\today}
+
+% Title data
+\def\logofile{logo.jpg}
+\def\contactmail{aiforquantresearch@gmail.com}
+\def\updatedate{October 2025}
+
+\begin{document}
+
+\maketitle
+
+% ======= LOGO UNDER TITLE =======
+\begin{center}
+    \vspace{-0.5cm}
+    \includegraphics[width=0.25\textwidth]{\logofile}
+    \vspace{0.5cm}
+\end{center}
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+Support Vector Machines (SVMs) are a class of supervised learning methods used for classification and regression. The fundamental idea behind SVM is to find a hyperplane that maximally separates data points of different classes. In this course, we will cover the geometric intuition behind SVM, the optimization problem, and how kernels can be used to extend SVM to non-linear decision boundaries.
+
+\section{Margins: Intuition}
+In SVM, the \textbf{margin} refers to the distance between the separating hyperplane and the closest data points from either class. These closest data points are called \textbf{support vectors}, and the goal of SVM is to maximize this margin.
+
+Given a dataset \( \{(x_i, y_i)\} \), where \( x_i \in \mathbb{R}^d \) represents the feature vectors and \( y_i \in \{-1, 1\} \) the labels, the SVM finds a hyperplane defined by the equation:
+\[
+w^T x + b = 0
+\]
+where \( w \in \mathbb{R}^d \) is the normal vector to the hyperplane and \( b \in \mathbb{R} \) is the bias term. The decision function is then:
+\[
+\hat{y} = \text{sign}(w^T x + b)
+\]
+The support vectors are the data points that lie closest to the hyperplane, and the margin is the distance between these points and the hyperplane.
+
+\subsection{Maximizing the Margin}
+The margin is maximized by minimizing \( \frac{1}{2} \|w\|^2 \), subject to the constraint that all points are correctly classified. This leads to the following optimization problem:
+\[
+\min_{w,b} \frac{1}{2} \|w\|^2
+\]
+subject to the constraints:
+\[
+y_i (w^T x_i + b) \geq 1 \quad \text{for all} \quad i
+\]
+The constraint ensures that each point is correctly classified with a margin of at least 1.
+
+\section{Functional and Geometric Margins}
+There are two types of margins that we can define: the \textbf{functional margin} and the \textbf{geometric margin}.
+
+\subsection{Functional Margin}
+The functional margin of a point \( (x_i, y_i) \) with respect to the hyperplane \( (w, b) \) is defined as:
+\[
+\hat{\gamma}_i = y_i (w^T x_i + b)
+\]
+This value measures how confident we are about the classification of \( x_i \). The larger the margin, the more confident we are that the point is correctly classified.
+
+\subsection{Geometric Margin}
+The geometric margin is the actual distance from a point to the hyperplane. It is given by:
+\[
+\gamma_i = \frac{\hat{\gamma}_i}{\|w\|}
+\]
+The geometric margin is invariant to the scaling of \( w \) and represents the perpendicular distance from the data point to the hyperplane. The SVM aims to maximize the \textbf{minimum geometric margin} over all the training examples.
+
+\section{The Optimal Margin Classifier}
+For linearly separable data, the optimal margin classifier is the hyperplane that maximizes the geometric margin. The optimization problem can be rewritten as a constrained optimization problem, where we minimize the norm of \( w \), subject to classification constraints.
+
+The primal optimization problem is:
+\[
+\min_{w, b} \frac{1}{2} \|w\|^2
+\]
+subject to:
+\[
+y_i (w^T x_i + b) \geq 1 \quad \text{for all} \quad i = 1, 2, \dots, n
+\]
+
+\section{Lagrange Duality}
+To solve the above optimization problem, we introduce \textbf{Lagrange multipliers}. This transforms the primal optimization problem into a dual optimization problem, which is easier to solve.
+
+The \textbf{Lagrangian} for this problem is:
+\[
+L(w, b, \alpha) = \frac{1}{2} \|w\|^2 - \sum_{i=1}^{n} \alpha_i \left( y_i (w^T x_i + b) - 1 \right)
+\]
+where \( \alpha_i \geq 0 \) are the Lagrange multipliers associated with the constraints.
+
+\subsection{The Dual Form}
+By solving the Lagrange dual problem, we obtain the following dual optimization problem:
+\[
+\max_{\alpha} \sum_{i=1}^{n} \alpha_i - \frac{1}{2} \sum_{i=1}^{n} \sum_{j=1}^{n} \alpha_i \alpha_j y_i y_j x_i^T x_j
+\]
+subject to:
+\[
+\sum_{i=1}^{n} \alpha_i y_i = 0, \quad \alpha_i \geq 0
+\]
+The solution to this problem gives us the values of the \( \alpha_i \)s. The points with \( \alpha_i > 0 \) are the support vectors. The weight vector \( w \) can be expressed as:
+\[
+w = \sum_{i=1}^{n} \alpha_i y_i x_i
+\]
+
+\section{Non-separable Case: Soft Margins}
+In real-world applications, data is often not perfectly linearly separable. In such cases, SVM introduces \textbf{slack variables} \( \xi_i \) to allow some misclassifications. This is known as the \textbf{soft-margin} SVM.
+
+The optimization problem becomes:
+\[
+\min_{w, b, \xi} \frac{1}{2} \|w\|^2 + C \sum_{i=1}^{n} \xi_i
+\]
+subject to:
+\[
+y_i (w^T x_i + b) \geq 1 - \xi_i, \quad \xi_i \geq 0
+\]
+Here, \( C \) is a regularization parameter that controls the trade-off between maximizing the margin and minimizing the classification error. The slack variables \( \xi_i \) allow for some points to lie within the margin or be misclassified, while still aiming to maximize the margin.
+
+\section{Kernel Trick}
+SVM can be extended to non-linear decision boundaries by using the \textbf{kernel trick}. Instead of explicitly mapping the data to a higher-dimensional space, we define a kernel function \( k(x_i, x_j) \) that computes the inner product in that space:
+\[
+k(x_i, x_j) = \phi(x_i)^T \phi(x_j)
+\]
+Common kernel functions include:
+\begin{itemize}
+    \item \textbf{Linear kernel:} \( k(x_i, x_j) = x_i^T x_j \)
+    \item \textbf{Polynomial kernel:} \( k(x_i, x_j) = (x_i^T x_j + c)^d \)
+    \item \textbf{Gaussian (RBF) kernel:} \( k(x_i, x_j) = \exp\left( -\frac{\|x_i - x_j\|^2}{2\sigma^2} \right) \)
+    \item \textbf{Sigmoid kernel:} \( k(x_i, x_j) = \tanh(\alpha x_i^T x_j + c) \)
+\end{itemize}
+The kernel trick allows SVM to efficiently perform classification in very high-dimensional spaces without 
+
+\end{document}

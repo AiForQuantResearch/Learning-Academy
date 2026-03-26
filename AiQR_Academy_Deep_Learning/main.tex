@@ -1,0 +1,628 @@
+\documentclass[11pt]{article}
+
+% ======= PACKAGES =======
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\usepackage{tcolorbox}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+% ======= COLORS =======
+\definecolor{aiqrBlack}{RGB}{15,15,15}
+\definecolor{aiqrGold}{RGB}{199,161,0}
+\definecolor{aiqrBlue}{RGB}{28,88,174}
+
+% ======= SHORTCUTS =======
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\sigmoid}{\sigma}
+
+% ======= TITLE =======
+\title{\textbf{Deep Learning: From Perceptron to Generative Models}}
+\author{AI for Quant Research \\ \textit{AiQR Academy}}
+\date{\today}
+
+\def\logofile{logo.jpg}
+\def\contactmail{aiforquantresearch@gmail.com}
+\def\updatedate{March 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+    \vspace{-0.5cm}
+    \includegraphics[width=0.25\textwidth]{\logofile}
+    \vspace{0.5cm}
+\end{center}
+
+\tableofcontents
+\newpage
+
+%=============================================================================
+\section{Introduction to Deep Learning}
+%=============================================================================
+
+\textbf{Deep Learning} is a subfield of machine learning that uses multi-layered neural networks to learn hierarchical representations of data directly from raw inputs. The key idea is \textbf{representation learning}: rather than hand-engineering features, the network learns them automatically through gradient-based optimization.
+
+\medskip
+A deep neural network with $L$ layers computes the function:
+\[
+f(\mathbf{x}) = h^{(L)} \circ h^{(L-1)} \circ \cdots \circ h^{(1)}(\mathbf{x})
+\]
+where each $h^{(\ell)}$ is a layer transformation: $h^{(\ell)}(\mathbf{z}) = \phi(W^{(\ell)} \mathbf{z} + \mathbf{b}^{(\ell)})$, $W^{(\ell)}$ are weight matrices, $\mathbf{b}^{(\ell)}$ are biases, and $\phi$ is a non-linear activation function.
+
+\medskip
+This document covers the foundational architectures of deep learning, from the single-layer Perceptron to Generative Adversarial Networks and Autoencoders, with applications to quantitative finance at each stage.
+
+%=============================================================================
+\section{The Perceptron}
+%=============================================================================
+
+\subsection{Definition and Update Rule}
+
+The \textbf{Perceptron}, introduced by Rosenblatt (1958), is the simplest binary classification model. Given input $\mathbf{x} \in \R^d$, it computes:
+\[
+\hat{y} = \text{sign}(w^T \mathbf{x} + b)
+\]
+where $w \in \R^d$ is the weight vector and $b$ is the bias. The prediction is $+1$ or $-1$.
+
+\medskip
+The \textbf{Perceptron learning rule} updates weights only on misclassified samples:
+\[
+w \leftarrow w + \eta \, y_i \, \mathbf{x}_i \quad \text{if } y_i(\hat{w}^T \mathbf{x}_i) < 0
+\]
+
+\subsection{Activation Functions}
+
+The original Perceptron uses the step function. Modern networks use differentiable activations:
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Activation} & \textbf{Formula} & \textbf{Range} \\
+\midrule
+Sigmoid & $\sigma(z) = \frac{1}{1+e^{-z}}$ & $(0, 1)$ \\
+Tanh & $\tanh(z) = \frac{e^z - e^{-z}}{e^z + e^{-z}}$ & $(-1, 1)$ \\
+ReLU & $\max(0, z)$ & $[0, +\infty)$ \\
+Leaky ReLU & $\max(\alpha z, z)$, $\alpha \ll 1$ & $\R$ \\
+GELU & $z \cdot \Phi(z)$ & $\R$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{ReLU} is the default activation in hidden layers due to: (i) no vanishing gradient for positive inputs; (ii) sparse activations; (iii) computational efficiency.
+
+\subsection{Limitations}
+
+The Perceptron cannot solve non-linearly separable problems (e.g., XOR). This motivated the development of multi-layer networks. The key insight: stacking multiple linear layers with non-linear activations between them creates a \textbf{universal approximator}.
+
+\textbf{Example in Finance:} A single Perceptron can classify whether a stock's next-day return is positive or negative based on simple technical indicators (momentum, volume ratio). It cannot capture interactions between these signals — MLP is required for that.
+
+%=============================================================================
+\section{Multi-Layer Perceptron (MLP)}
+%=============================================================================
+
+\subsection{Architecture}
+
+A \textbf{Multi-Layer Perceptron} (MLP), or \textbf{feedforward neural network}, consists of an input layer, one or more hidden layers, and an output layer. Each layer is fully connected to the next.
+
+For a network with one hidden layer:
+\[
+\mathbf{h} = \phi(W^{(1)} \mathbf{x} + \mathbf{b}^{(1)}), \qquad \hat{y} = W^{(2)} \mathbf{h} + \mathbf{b}^{(2)}
+\]
+
+For regression, the output is linear. For binary classification, it passes through a sigmoid: $\hat{p} = \sigma(\hat{y})$.
+
+\subsection{Backpropagation}
+
+Training an MLP requires computing the gradient of the loss $\mathcal{L}$ with respect to all parameters $\{W^{(\ell)}, \mathbf{b}^{(\ell)}\}$. \textbf{Backpropagation} applies the chain rule of calculus layer by layer, going backward from the output.
+
+Define the \textbf{error signal} at layer $\ell$:
+\[
+\delta^{(\ell)} = \frac{\partial \mathcal{L}}{\partial \mathbf{z}^{(\ell)}} = \left( \delta^{(\ell+1)} W^{(\ell+1)} \right) \odot \phi'\left(\mathbf{z}^{(\ell)}\right)
+\]
+where $\mathbf{z}^{(\ell)} = W^{(\ell)} \mathbf{h}^{(\ell-1)} + \mathbf{b}^{(\ell)}$ is the pre-activation.
+
+The gradients are then:
+\[
+\frac{\partial \mathcal{L}}{\partial W^{(\ell)}} = \delta^{(\ell)T} \mathbf{h}^{(\ell-1)}, \qquad \frac{\partial \mathcal{L}}{\partial \mathbf{b}^{(\ell)}} = \delta^{(\ell)}
+\]
+
+\subsection{Vanishing and Exploding Gradients}
+
+For deep networks, gradients can shrink exponentially (vanishing) or grow exponentially (exploding) as they propagate backward. This is especially problematic with sigmoid/tanh activations, where $\phi'(z) \leq 0.25$.
+
+Solutions:
+\begin{itemize}
+    \item Use \textbf{ReLU} activations (gradient = 1 for positive inputs)
+    \item Use \textbf{Batch Normalization} between layers
+    \item Use \textbf{residual connections} (skip connections) as in ResNet
+    \item Apply \textbf{gradient clipping} for RNNs
+    \item Use careful \textbf{weight initialization}: He initialization for ReLU ($W \sim \mathcal{N}(0, 2/n)$), Glorot/Xavier for tanh
+\end{itemize}
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=aiqrBlue, title=\textbf{Python implementation: MLP in PyTorch}]
+\begin{verbatim}
+import torch.nn as nn
+
+class MLP(nn.Module):
+    def __init__(self, input_dim, hidden_dims, output_dim, dropout=0.2):
+        super().__init__()
+        layers = []
+        dims = [input_dim] + hidden_dims
+        for i in range(len(dims) - 1):
+            layers += [
+                nn.Linear(dims[i], dims[i+1]),
+                nn.BatchNorm1d(dims[i+1]),
+                nn.ReLU(),
+                nn.Dropout(dropout)
+            ]
+        layers.append(nn.Linear(dims[-1], output_dim))
+        self.net = nn.Sequential(*layers)
+
+    def forward(self, x):
+        return self.net(x)
+
+# Usage: cross-sectional return prediction
+model = MLP(input_dim=50, hidden_dims=[128, 64, 32], output_dim=1)
+\end{verbatim}
+\end{tcolorbox}
+
+\textbf{Example in Finance:} MLP is the workhorse of quant deep learning. Applications include: (i) cross-sectional return forecasting from 50+ alpha factors; (ii) credit default prediction; (iii) volatility surface interpolation from strike/maturity grid.
+
+%=============================================================================
+\section{Recurrent Neural Networks (RNN)}
+%=============================================================================
+
+\subsection{Motivation and Architecture}
+
+Financial data is sequential: the price at time $t$ depends on past prices. Standard MLPs treat each input independently. \textbf{Recurrent Neural Networks} (RNNs) process sequences by maintaining a \textbf{hidden state} $\mathbf{h}_t$ that encodes information from all previous time steps.
+
+For each time step $t$, the RNN computes:
+\[
+\mathbf{h}_t = \phi(W_h \mathbf{h}_{t-1} + W_x \mathbf{x}_t + \mathbf{b})
+\]
+\[
+\mathbf{y}_t = W_y \mathbf{h}_t + \mathbf{b}_y
+\]
+
+where $\mathbf{x}_t \in \R^{d_x}$ is the input at time $t$, $\mathbf{h}_t \in \R^{d_h}$ is the hidden state, and $W_h$, $W_x$, $W_y$ are shared weight matrices (shared across all time steps).
+
+\subsection{Backpropagation Through Time (BPTT)}
+
+Training an RNN requires computing gradients over the full sequence of length $T$, using \textbf{Backpropagation Through Time}:
+\[
+\frac{\partial \mathcal{L}}{\partial W_h} = \sum_{t=1}^{T} \frac{\partial \mathcal{L}_t}{\partial \mathbf{h}_t} \cdot \frac{\partial \mathbf{h}_t}{\partial W_h}
+\]
+
+The gradient of $\mathbf{h}_t$ w.r.t. $\mathbf{h}_{t-k}$ involves products of Jacobians:
+\[
+\frac{\partial \mathbf{h}_t}{\partial \mathbf{h}_{t-k}} = \prod_{j=t-k+1}^{t} \frac{\partial \mathbf{h}_j}{\partial \mathbf{h}_{j-1}} = \prod_{j=t-k+1}^{t} W_h^T \operatorname{diag}(\phi'(\mathbf{z}_j))
+\]
+
+For long sequences, this product either vanishes (if $\|W_h\| < 1$) or explodes (if $\|W_h\| > 1$), making vanilla RNNs unable to capture long-range dependencies.
+
+\textbf{Example in Finance:} A vanilla RNN can model short-term autocorrelations in 5-minute price returns (1–20 lags). It will fail to capture seasonal patterns (e.g., day-of-week effects over 5 days = 390 steps at 1-minute frequency).
+
+%=============================================================================
+\section{Long Short-Term Memory (LSTM)}
+%=============================================================================
+
+\subsection{Architecture}
+
+The \textbf{LSTM}, introduced by Hochreiter \& Schmidhuber (1997), solves the vanishing gradient problem with a \textbf{gating mechanism} and a separate \textbf{cell state} $\mathbf{c}_t$ that can carry information across long sequences with minimal gradient decay.
+
+The LSTM uses four gates:
+
+\textbf{Forget gate} (decides what to erase from cell state):
+\[
+\mathbf{f}_t = \sigma(W_f [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_f) \in (0,1)^{d_h}
+\]
+
+\textbf{Input gate} (decides what new information to store):
+\[
+\mathbf{i}_t = \sigma(W_i [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_i)
+\]
+
+\textbf{Candidate cell state} (new values to potentially add):
+\[
+\tilde{\mathbf{c}}_t = \tanh(W_c [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_c)
+\]
+
+\textbf{Cell state update}:
+\[
+\mathbf{c}_t = \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \tilde{\mathbf{c}}_t
+\]
+
+\textbf{Output gate}:
+\[
+\mathbf{o}_t = \sigma(W_o [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_o)
+\]
+\[
+\mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{c}_t)
+\]
+
+\subsection{Why LSTM Solves Vanishing Gradients}
+
+The cell state update involves addition ($\mathbf{c}_t = \mathbf{f}_t \odot \mathbf{c}_{t-1} + \ldots$), not multiplication through a weight matrix. Gradients can flow back through the additive path without shrinking, as long as $\mathbf{f}_t \approx 1$ (forget gate open).
+
+\subsection{Gated Recurrent Unit (GRU)}
+
+The \textbf{GRU} (Cho et al., 2014) is a simplified LSTM with two gates and no separate cell state, making it faster to train:
+\[
+\mathbf{z}_t = \sigma(W_z [\mathbf{h}_{t-1}, \mathbf{x}_t]), \quad \mathbf{r}_t = \sigma(W_r [\mathbf{h}_{t-1}, \mathbf{x}_t])
+\]
+\[
+\tilde{\mathbf{h}}_t = \tanh(W_h [\mathbf{r}_t \odot \mathbf{h}_{t-1}, \mathbf{x}_t])
+\]
+\[
+\mathbf{h}_t = (1 - \mathbf{z}_t) \odot \mathbf{h}_{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t
+\]
+
+GRU performs comparably to LSTM on many tasks with fewer parameters.
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=aiqrBlue, title=\textbf{Python implementation: LSTM for return forecasting}]
+\begin{verbatim}
+import torch.nn as nn
+
+class LSTMForecaster(nn.Module):
+    def __init__(self, input_dim, hidden_dim, num_layers, output_dim):
+        super().__init__()
+        self.lstm = nn.LSTM(
+            input_dim, hidden_dim,
+            num_layers=num_layers,
+            batch_first=True,
+            dropout=0.2
+        )
+        self.fc = nn.Linear(hidden_dim, output_dim)
+
+    def forward(self, x):
+        # x: (batch, seq_len, input_dim)
+        out, (h_n, c_n) = self.lstm(x)
+        return self.fc(out[:, -1, :])  # last timestep
+
+# Example: predict next-day return from 60 days of daily features
+model = LSTMForecaster(input_dim=20, hidden_dim=64,
+                       num_layers=2, output_dim=1)
+\end{verbatim}
+\end{tcolorbox}
+
+\textbf{Example in Finance:}
+\begin{itemize}
+    \item \textit{Return prediction:} LSTM on sequences of (return, volume, volatility, sentiment) over 60 days to predict next-week excess return.
+    \item \textit{Regime detection:} LSTM trained to classify market regime (trending, mean-reverting, high-vol) from past 90-day return series.
+    \item \textit{Order flow modeling:} LSTM on sequences of limit-order-book snapshots to predict short-term price pressure.
+\end{itemize}
+
+%=============================================================================
+\section{Convolutional Neural Networks (CNN)}
+%=============================================================================
+
+\subsection{Motivation}
+
+\textbf{CNNs} were designed for data with local spatial structure (images), but they are also powerful for time-series via 1D convolutions. Key properties:
+\begin{itemize}
+    \item \textbf{Local connectivity}: each filter sees only a local window
+    \item \textbf{Weight sharing}: the same filter slides across all positions
+    \item \textbf{Translation equivariance}: the network detects patterns regardless of their position
+\end{itemize}
+
+\subsection{Convolution Operation}
+
+For a 1D input sequence $\mathbf{x} \in \R^T$ and a filter $\mathbf{w} \in \R^k$ (kernel size $k$):
+\[
+(\mathbf{x} * \mathbf{w})_t = \sum_{j=0}^{k-1} w_j \, x_{t-j}
+\]
+
+This is equivalent to a \textbf{causal FIR filter} in signal processing — familiar to quants from moving average construction.
+
+For 2D convolutions (images), filters $W \in \R^{k \times k}$ slide over both spatial dimensions.
+
+\subsection{Pooling}
+
+\textbf{Pooling} reduces the spatial/temporal dimension and introduces local invariance:
+\begin{itemize}
+    \item \textbf{Max pooling:} $y_t = \max_{j \in \text{window}} x_j$ — retains the strongest activation
+    \item \textbf{Average pooling:} $y_t = \frac{1}{k} \sum_{j} x_j$ — smoother
+    \item \textbf{Global average pooling:} collapses the entire sequence to a single value
+\end{itemize}
+
+\subsection{Architecture (LeNet-style)}
+
+A typical CNN architecture:
+\[
+\text{Input} \rightarrow [\text{Conv} \rightarrow \text{BN} \rightarrow \text{ReLU} \rightarrow \text{Pool}]^{\times L} \rightarrow \text{Flatten} \rightarrow \text{MLP} \rightarrow \text{Output}
+\]
+
+\subsection{Temporal Convolutional Networks (TCN)}
+
+For time-series, \textbf{Temporal Convolutional Networks} use:
+\begin{itemize}
+    \item \textbf{Causal convolutions:} output at time $t$ depends only on $x_{\leq t}$
+    \item \textbf{Dilated convolutions:} increase receptive field exponentially without depth: the convolution skips $d-1$ steps between filter taps, giving effective receptive field $k + (k-1)(d-1)$
+    \item \textbf{Residual blocks:} skip connections for stable training
+\end{itemize}
+
+Dilated causal convolutions can capture dependencies over hundreds of time steps with only $O(\log T)$ layers, much more efficiently than LSTMs.
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=aiqrBlue, title=\textbf{Python implementation: 1D CNN for time-series}]
+\begin{verbatim}
+import torch.nn as nn
+
+class TemporalCNN(nn.Module):
+    def __init__(self, input_channels, num_filters, kernel_size,
+                 num_layers, output_dim):
+        super().__init__()
+        layers = []
+        in_ch = input_channels
+        for i in range(num_layers):
+            dilation = 2 ** i
+            padding = (kernel_size - 1) * dilation
+            layers += [
+                nn.Conv1d(in_ch, num_filters, kernel_size,
+                          dilation=dilation, padding=padding),
+                nn.ReLU()
+            ]
+            in_ch = num_filters
+        self.conv = nn.Sequential(*layers)
+        self.fc = nn.Linear(num_filters, output_dim)
+
+    def forward(self, x):
+        # x: (batch, channels, seq_len)
+        h = self.conv(x)
+        return self.fc(h[:, :, -1])  # last valid timestep
+
+model = TemporalCNN(input_channels=10, num_filters=32,
+                    kernel_size=3, num_layers=5, output_dim=1)
+\end{verbatim}
+\end{tcolorbox}
+
+\textbf{Example in Finance:}
+\begin{itemize}
+    \item \textit{Chart pattern recognition:} CNN on OHLCV candlestick charts (encoded as 2D images) to classify patterns (head-and-shoulders, double bottom, etc.).
+    \item \textit{Signal extraction:} 1D TCN on intraday return series to extract momentum/reversion signals with multi-scale temporal context.
+    \item \textit{Alternative data:} CNN on satellite images of parking lots or crop fields to forecast retail sales or commodity prices.
+\end{itemize}
+
+%=============================================================================
+\section{Generative Adversarial Networks (GAN)}
+%=============================================================================
+
+\subsection{Architecture and Objective}
+
+A \textbf{GAN} (Goodfellow et al., 2014) consists of two networks in competition:
+\begin{itemize}
+    \item \textbf{Generator} $G_\theta: \mathcal{Z} \rightarrow \mathcal{X}$: maps a latent noise vector $\mathbf{z} \sim p(\mathbf{z})$ (e.g., $\mathcal{N}(0, I)$) to a sample in data space.
+    \item \textbf{Discriminator} $D_\phi: \mathcal{X} \rightarrow [0, 1]$: outputs the probability that its input is a real sample (vs. generated).
+\end{itemize}
+
+They are trained via a \textbf{minimax game}:
+\[
+\min_\theta \max_\phi \; \mathcal{L}(D_\phi, G_\theta) = \E_{\mathbf{x} \sim p_{\text{data}}}[\log D_\phi(\mathbf{x})] + \E_{\mathbf{z} \sim p(\mathbf{z})}[\log(1 - D_\phi(G_\theta(\mathbf{z})))]
+\]
+
+At the Nash equilibrium, $G$ produces samples indistinguishable from real data: $p_{G_\theta} = p_{\text{data}}$, and $D_\phi(\mathbf{x}) = 1/2$ everywhere.
+
+\subsection{Training Challenges}
+
+GAN training is notoriously unstable:
+\begin{itemize}
+    \item \textbf{Mode collapse:} $G$ produces only a few modes of the data distribution.
+    \item \textbf{Non-convergence:} the minimax game oscillates rather than converges.
+    \item \textbf{Vanishing gradients:} when $D$ is too good, $\log(1 - D(G(z)))$ saturates.
+\end{itemize}
+
+\textbf{Practical fixes:} Wasserstein GAN (WGAN) replaces the Jensen-Shannon divergence with the Earth Mover's distance; spectral normalization on $D$; gradient penalty (WGAN-GP).
+
+\subsection{Variants}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Variant} & \textbf{Key Idea} \\
+\midrule
+DCGAN & Replace MLP with Conv/Deconv layers \\
+CGAN & Condition $G$ and $D$ on class labels \\
+WGAN & Use Wasserstein distance for stable training \\
+CycleGAN & Unpaired image-to-image translation \\
+TimeGAN & GAN for realistic time-series generation \\
+FinGAN & GAN for financial return scenario generation \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Example in Finance:} GANs, particularly \textbf{TimeGAN} (Yoon et al., 2019), are used to generate synthetic financial time-series that preserve:
+\begin{itemize}
+    \item Realistic fat tails and volatility clustering
+    \item Cross-asset correlations
+    \item Regime transitions
+\end{itemize}
+Applications include: stress testing, data augmentation for rare market events, and generating training data for RL-based trading agents.
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=aiqrBlue, title=\textbf{Python: basic GAN training loop}]
+\begin{verbatim}
+# Discriminator step
+for real_batch in dataloader:
+    d_opt.zero_grad()
+    z = torch.randn(B, latent_dim)
+    fake = G(z).detach()
+    loss_d = -torch.mean(D(real_batch)) + torch.mean(D(fake))
+    loss_d.backward(); d_opt.step()
+    # WGAN: clip weights or apply gradient penalty
+
+# Generator step
+g_opt.zero_grad()
+z = torch.randn(B, latent_dim)
+loss_g = -torch.mean(D(G(z)))
+loss_g.backward(); g_opt.step()
+\end{verbatim}
+\end{tcolorbox}
+
+%=============================================================================
+\section{Autoencoders}
+%=============================================================================
+
+\subsection{Architecture}
+
+An \textbf{Autoencoder} is an unsupervised neural network trained to reconstruct its input by compressing it through a \textbf{bottleneck}:
+\[
+\mathbf{z} = f_\phi(\mathbf{x}) \quad \text{(Encoder)}, \qquad \hat{\mathbf{x}} = g_\theta(\mathbf{z}) \quad \text{(Decoder)}
+\]
+
+The latent code $\mathbf{z} \in \R^{d_z}$ (with $d_z \ll d_x$) is a \textbf{compressed representation} of the input. Training minimizes the reconstruction loss:
+\[
+\mathcal{L}(\phi, \theta) = \frac{1}{n} \sum_{i=1}^{n} \|x_i - g_\theta(f_\phi(x_i))\|^2
+\]
+
+\subsection{Variational Autoencoder (VAE)}
+
+A \textbf{VAE} (Kingma \& Welling, 2014) is a probabilistic generalization. The encoder outputs parameters of a distribution over the latent space rather than a single point:
+\[
+q_\phi(\mathbf{z} | \mathbf{x}) = \mathcal{N}(\bm{\mu}_\phi(\mathbf{x}), \operatorname{diag}(\bm{\sigma}^2_\phi(\mathbf{x})))
+\]
+
+The decoder models $p_\theta(\mathbf{x} | \mathbf{z})$. Training maximizes the \textbf{Evidence Lower Bound (ELBO)}:
+\[
+\mathcal{L}_{\text{ELBO}} = \E_{q_\phi(\mathbf{z}|\mathbf{x})}[\log p_\theta(\mathbf{x}|\mathbf{z})] - \text{KL}(q_\phi(\mathbf{z}|\mathbf{x}) \| p(\mathbf{z}))
+\]
+
+The KL term regularizes the latent space towards the prior $p(\mathbf{z}) = \mathcal{N}(0, I)$, ensuring the latent space is smooth and interpolable.
+
+\textbf{Reparameterization trick:} to enable backprop through the sampling step:
+\[
+\mathbf{z} = \bm{\mu}_\phi(\mathbf{x}) + \bm{\sigma}_\phi(\mathbf{x}) \odot \bm{\epsilon}, \quad \bm{\epsilon} \sim \mathcal{N}(0, I)
+\]
+
+\subsection{Denoising Autoencoder}
+
+A \textbf{Denoising Autoencoder} (DAE) learns to reconstruct a clean input $\mathbf{x}$ from a corrupted version $\tilde{\mathbf{x}} = \mathbf{x} + \bm{\epsilon}$. This forces the encoder to learn robust features.
+
+\subsection{Sparse Autoencoder}
+
+Adds an L1 penalty on the latent activations, encouraging sparsity $\|\mathbf{z}\|_1 \leq k$. This forces the model to use a small number of features to reconstruct the input, leading to interpretable representations.
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=aiqrBlue, title=\textbf{Python implementation: VAE}]
+\begin{verbatim}
+import torch
+import torch.nn as nn
+
+class VAE(nn.Module):
+    def __init__(self, input_dim, latent_dim):
+        super().__init__()
+        self.encoder = nn.Sequential(
+            nn.Linear(input_dim, 256), nn.ReLU(),
+            nn.Linear(256, 128), nn.ReLU()
+        )
+        self.mu_head = nn.Linear(128, latent_dim)
+        self.logvar_head = nn.Linear(128, latent_dim)
+        self.decoder = nn.Sequential(
+            nn.Linear(latent_dim, 128), nn.ReLU(),
+            nn.Linear(128, 256), nn.ReLU(),
+            nn.Linear(256, input_dim)
+        )
+
+    def encode(self, x):
+        h = self.encoder(x)
+        return self.mu_head(h), self.logvar_head(h)
+
+    def reparameterize(self, mu, logvar):
+        std = torch.exp(0.5 * logvar)
+        return mu + std * torch.randn_like(std)
+
+    def forward(self, x):
+        mu, logvar = self.encode(x)
+        z = self.reparameterize(mu, logvar)
+        x_hat = self.decoder(z)
+        kl = -0.5 * torch.sum(1 + logvar - mu**2 - logvar.exp())
+        recon = nn.functional.mse_loss(x_hat, x, reduction='sum')
+        return x_hat, recon + kl
+\end{verbatim}
+\end{tcolorbox}
+
+\textbf{Example in Finance:}
+\begin{itemize}
+    \item \textit{Latent factor extraction:} Autoencoder applied to cross-sectional returns of 500 assets learns a $d_z = 5$ dimensional latent factor structure. The latent codes correspond to statistical risk factors (analogous to PCA but non-linear).
+    \item \textit{Anomaly detection:} High reconstruction error $\|x - \hat{x}\|^2$ signals unusual market conditions or data quality issues.
+    \item \textit{Regime detection:} VAE latent space trajectory visualizes market regimes; transitions between regime clusters correspond to structural breaks.
+    \item \textit{Scenario generation:} Decode random samples from the VAE prior to generate plausible market scenarios for stress testing.
+\end{itemize}
+
+%=============================================================================
+\section{Architecture Comparison for Finance}
+%=============================================================================
+
+\begin{center}
+\begin{tabular}{lllll}
+\toprule
+\textbf{Architecture} & \textbf{Input Type} & \textbf{Key Strength} & \textbf{Finance Use Case} \\
+\midrule
+Perceptron & Fixed-dim features & Simplicity & Binary signal \\
+MLP & Fixed-dim features & Nonlinear interactions & Cross-section \\
+RNN & Sequences & Short-term memory & Tick data \\
+LSTM / GRU & Long sequences & Long-term memory & Daily/intraday TS \\
+CNN (1D) & Time-series & Local patterns & Multi-scale signals \\
+CNN (2D) & Images & Spatial patterns & Alternative data \\
+GAN & Any & Data generation & Scenario synthesis \\
+Autoencoder & Any & Compression & Factor extraction \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=============================================================================
+\section{Practical Training Tips}
+%=============================================================================
+
+\subsection{Data Preprocessing for Financial Data}
+
+\begin{itemize}
+    \item \textbf{Normalization}: Cross-sectional z-scoring of features at each time step removes time-varying means. Time-series standardization with expanding or rolling windows avoids lookahead.
+    \item \textbf{Label construction}: Use forward returns over a horizon $h$: $y_t = \log(P_{t+h}/P_t)$. Consider neutralizing by sector/beta for pure alpha signals.
+    \item \textbf{Train/validation/test split}: Always use a \textbf{temporal} split: train on $[t_0, t_1]$, validate on $[t_1, t_2]$, test on $[t_2, t_3]$. Never random shuffle time-series.
+    \item \textbf{Purging}: Remove samples within $h$ days of the train/validation boundary to prevent label leakage.
+    \item \textbf{Embargo}: After purging, add an embargo period of $h$ days on the validation set start.
+\end{itemize}
+
+\subsection{Loss Functions for Finance}
+
+Standard MSE may not be the best choice for return prediction:
+\begin{itemize}
+    \item \textbf{Sharpe-ratio loss:} $\mathcal{L} = -\frac{\bar{r}}{\hat{\sigma}_r}$ directly optimizes the risk-adjusted return.
+    \item \textbf{Rank correlation loss:} minimizes $1 - \text{Spearman}(\hat{y}, y)$ — what matters in cross-sectional equity strategies is the ranking, not the magnitude.
+    \item \textbf{Huber loss:} robust to outlier returns (fat tails), combining MSE for small errors and MAE for large errors:
+\[
+\mathcal{L}_\delta(r) = \begin{cases} \frac{1}{2}r^2 & |r| \leq \delta \\ \delta(|r| - \frac{\delta}{2}) & |r| > \delta \end{cases}
+\]
+\end{itemize}
+
+\subsection{Avoiding Overfitting in Low Signal-to-Noise Environments}
+
+Financial returns have a very low signal-to-noise ratio (typical $R^2 < 2\%$). To avoid overfitting:
+\begin{itemize}
+    \item Keep models small relative to the dataset (number of parameters $\ll$ number of samples).
+    \item Use aggressive dropout ($p = 0.3$–$0.5$) and L2 weight decay ($\lambda = 10^{-4}$ to $10^{-2}$).
+    \item Ensemble multiple architectures and initializations.
+    \item Use early stopping with generous patience (50--100 epochs without improvement).
+    \item Monitor IC (Information Coefficient) and Sharpe ratio on validation set, not just loss.
+\end{itemize}
+
+\end{document}

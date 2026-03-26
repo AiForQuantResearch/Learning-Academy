@@ -1,0 +1,275 @@
+\documentclass[11pt]{article}
+
+% ======= PACKAGES =======
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{tcolorbox}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{graphicx}   % for logo
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+% ======= COLORS =======
+\definecolor{aiqrBlack}{RGB}{15,15,15}
+\definecolor{aiqrGold}{RGB}{199,161,0}
+\definecolor{aiqrBlue}{RGB}{28,88,174}
+
+% ======= SHORTCUTS =======
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+
+% ======= TITLE =======
+\title{\textbf{Machine Learning Overview}}
+\author{AI for Quant Research \\ \textit{AiQR Academy}}
+\date{\today}
+
+% Title data
+\def\logofile{logo.jpg}
+\def\contactmail{aiforquantresearch@gmail.com}
+\def\updatedate{October 2025}
+
+\begin{document}
+
+\maketitle
+
+% ======= LOGO UNDER TITLE =======
+\begin{center}
+    \vspace{-0.5cm}
+    \includegraphics[width=0.25\textwidth]{\logofile}
+    \vspace{0.5cm}
+\end{center}
+
+\tableofcontents
+\newpage
+
+
+
+\section{Introduction to Machine Learning}
+
+\subsection{What is Machine Learning?}
+
+\textbf{Machine Learning} (ML) is a branch of artificial intelligence that allows a model to learn patterns from data without being explicitly programmed for a specific task. The goal is to learn a function \( f \) that maps inputs \( X \) to outputs \( Y \), i.e., \( f: X \rightarrow Y \).
+
+
+\section{Types of Machine Learning}
+
+\subsection{Supervised Learning}
+
+Supervised learning involves learning from labeled data where each input is associated with a correct output. The goal is to learn a mapping function \( f: X \rightarrow Y \) from the inputs \( X \) (features) to the outputs \( Y \) (targets), which can be continuous (regression) or categorical (classification).
+
+\subsubsection{Regression}
+
+Regression is used to predict a continuous output \( y \) based on input features \( X = [x_1, x_2, \dots, x_n] \). A common model is the \textbf{linear regression} model, where the relationship between the inputs and the output is assumed to be linear.
+
+The general form of the linear regression model is:
+\[
+y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots + \beta_n x_n + \epsilon
+\]
+where \( \beta_0 \) is the intercept, \( \beta_1, \beta_2, \dots, \beta_n \) are the coefficients (weights) for each input feature, and \( \epsilon \) is the error term. The goal is to estimate the coefficients \( \beta \) that minimize the error between the predicted values \( \hat{y} \) and the actual values \( y \). The common objective function used is the \textbf{Mean Squared Error} (MSE):
+\[
+MSE = \frac{1}{m} \sum_{i=1}^{m} (y_i - \hat{y}_i)^2
+\]
+where \( m \) is the number of training samples.
+
+\textbf{Example in Finance:}
+- \textit{Predicting stock prices or returns:} A linear regression model can be used to predict the price of a stock based on historical prices, trading volume, interest rates, and other financial ratios (e.g., P/E ratio).
+  - Features (\( X \)): historical stock price, trading volume, interest rates.
+  - Target (\( y \)): future stock price or return.
+
+\subsubsection{Classification}
+
+Classification is used to predict a categorical output, often a binary variable. A common model for binary classification is the \textbf{logistic regression} model. Despite its name, logistic regression is a classification algorithm, not a regression one.
+
+The model predicts the probability \( P(y=1|x) \) of the output being class 1 (e.g., "default" or "non-default") given the input features \( X \). The logistic regression model assumes the following relationship between the input features and the probability:
+\[
+P(y=1|x) = \frac{1}{1 + e^{-(\beta_0 + \beta_1 x_1 + \dots + \beta_n x_n)}}
+\]
+The output is a probability, and a threshold (e.g., 0.5) is applied to decide the class label.
+
+\textbf{Example in Finance:}
+- \textit{Credit risk classification:} Logistic regression can be used to classify whether a loan applicant is likely to default based on their financial history.
+  - Features (\( X \)): credit score, income, debt-to-income ratio, previous defaults.
+  - Target (\( y \)): whether the applicant defaults (yes/no).
+
+\subsection{Unsupervised Learning}
+
+Unsupervised learning occurs without labeled data, and the model must find hidden structures in the data. Common tasks include clustering and dimensionality reduction.
+
+\subsubsection{Clustering}
+
+Clustering is a technique for grouping data points into clusters based on their similarities. One of the most common clustering algorithms is \textbf{K-Means}, where \( k \) is the number of clusters to find. The algorithm works by minimizing the sum of the squared distances between each data point and the centroid of its cluster.
+
+The objective function of K-Means is:
+\[
+\text{Minimize:} \sum_{i=1}^{k} \sum_{x \in C_i} ||x - \mu_i||^2
+\]
+where \( C_i \) is the \( i \)-th cluster, and \( \mu_i \) is the centroid of the cluster.
+
+\textbf{Example in Finance:}
+- \textit{Grouping stocks based on performance or risk characteristics:} K-Means clustering can be used to group stocks or other financial assets that exhibit similar performance or risk patterns.
+  - Features (\( X \)): historical returns, volatility, market capitalization, industry sector.
+  - Output: clusters of stocks with similar characteristics.
+
+\subsubsection{Dimensionality Reduction}
+
+Dimensionality reduction is used to reduce the number of input features while preserving as much information as possible. A popular technique is \textbf{Principal Component Analysis} (PCA), which transforms the data into a set of orthogonal components that capture the most variance in the data.
+
+\textbf{Example in Finance:}
+- \textit{Reducing the number of factors for portfolio management:} PCA can be used to reduce a large number of economic and financial indicators into a smaller set of principal components, which can help in understanding the key factors driving asset returns.
+  - Features (\( X \)): returns of individual assets, economic factors (e.g., GDP growth, inflation).
+  - Output: principal components representing the main drivers of portfolio risk and return.
+
+\subsection{Reinforcement Learning}
+
+Reinforcement learning (RL) is a learning paradigm where an agent interacts with an environment and learns to take actions that maximize a cumulative reward over time. The agent receives feedback in the form of rewards or penalties based on the actions it takes. RL is commonly used in decision-making problems such as trading and portfolio optimization.
+
+A common algorithm in RL is \textbf{Q-Learning}, which seeks to learn a policy \( \pi(s) \) that maps each state \( s \) to the optimal action \( a \) that maximizes future rewards. The agent learns a \textbf{Q-function} that estimates the expected cumulative reward for each action in each state:
+\[
+Q(s, a) \leftarrow Q(s, a) + \alpha [r + \gamma \max_{a'} Q(s', a') - Q(s, a)]
+\]
+where \( Q(s, a) \) is the value of taking action \( a \) in state \( s \), \( r \) is the reward, \( \gamma \) is the discount factor, and \( \alpha \) is the learning rate.
+
+\textbf{Example in Finance:}
+- \textit{Algorithmic trading:} A reinforcement learning agent can learn an optimal trading strategy by buying, selling, or holding based on market conditions to maximize cumulative profits.
+  - State (\( s \)): current market conditions (e.g., stock price, volume, volatility).
+  - Action (\( a \)): buy, sell, or hold.
+  - Reward (\( r \)): profit or loss from the trade.
+
+\section{Learning}
+
+Learning = Representation + Evaluation + Optimization
+
+\subsection{Representation (Hypothesis space)}
+The model is defined by its \textbf{parameters} (weights and biases). Different representations include decision trees, neural networks, SVMs, etc.
+
+\subsection{Evaluation (Loss function)}
+The \textbf{loss function} measures the quality of the model’s predictions. For regression, the \textbf{MSE} is often used:
+\[
+L(w) = \frac{1}{m} \sum_{i=1}^{m} (y_i - \hat{y}_i)^2
+\]
+
+\subsection{Optimization}
+The goal is to minimize the loss function using optimization techniques like \textbf{gradient descent}:
+\[
+w \leftarrow w - \eta \frac{\partial L(w)}{\partial w}
+\]
+where \( \eta \) is the learning rate.
+
+\section{Neural Networks}
+
+\subsection{Representation}
+
+Neural networks consist of multiple layers of interconnected neurons. Each layer applies a transformation to the input it receives, and the output is passed to the next layer. These layers include:
+
+\begin{itemize}
+    \item \textbf{Input layer}: Takes the input data (features) for the model.
+    \item \textbf{Hidden layer(s)}: Applies transformations using learned weights and biases. The network can have multiple hidden layers.
+    \item \textbf{Output layer}: Produces the final output (e.g., classification result, predicted value).
+\end{itemize}
+
+
+The structure of a basic feedforward neural network is illustrated below:
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figures/fig1.png}
+    \caption{Neural network with one hidden layer.}
+\end{figure}
+
+In this diagram:
+\begin{itemize}
+    \item The green nodes represent the input layer.
+    \item The blue nodes represent the hidden layer.
+    \item The red node represents the output layer.
+\end{itemize}
+
+
+
+Each connection between nodes is associated with a weight, and each node applies a function (e.g., ReLU, Sigmoid) to the weighted sum of its inputs before passing the result to the next layer.
+
+The mathematical formulation for a single neuron is:
+\[
+z = \sum_{i=1}^{n} w_i x_i + b
+\]
+Where \( z \) is the output of the neuron, \( w_i \) are the weights, \( x_i \) are the inputs, and \( b \) is the bias.
+
+\subsection{Evaluation}
+The loss function is calculated to evaluate the quality of predictions. For regression, it is the \textbf{MSE}, and for classification, it is often the \textbf{cross-entropy}.
+
+\subsection{Optimization}
+The optimization algorithm adjusts the weights to minimize the loss function. \textbf{Gradient descent} is often used to do this.
+
+\section{Overfitting and Underfitting}
+
+\subsection{Overfitting}
+Overfitting occurs when the model is too complex and fits the training data too well, leading to poor performance on new data.
+
+\textbf{Solutions:}
+\begin{itemize}
+    \item Use \textbf{regularization} techniques like L2:
+    \[
+    L(w) = \frac{1}{m} \sum_{i=1}^{m} (y_i - \hat{y}_i)^2 + \lambda \sum_{j=1}^{n} w_j^2
+    \]
+    \item Collect more data.
+\end{itemize}
+
+\subsection{Underfitting}
+Underfitting occurs when the model is too simple and fails to capture the complexity of the data.
+
+\textbf{Solution:} Use a more complex model or add \textbf{features}.
+
+\section{Model Selection}
+
+\subsection{Data splitting}
+The data should be divided into \textbf{training}, \textbf{validation}, and \textbf{test} sets.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/fig2.png}
+    \caption{Data splitting.}
+\end{figure}
+
+
+\subsection{Cross-validation}
+To avoid \textbf{data leakage} and get a robust evaluation, use \textbf{cross-validation}.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/grid_search_cross_validation.png}
+    \caption{Cross-Validation.}
+\end{figure}
+
+
+\subsection{Hyperparameter optimization}
+Once hyperparameters are optimized, the model should be evaluated on the test set for reliable results.
+
+\section{Feature Engineering}
+
+\textbf{Feature engineering} involves transforming raw data into a format suitable for machine learning.
+
+\textbf{Common techniques:}
+\begin{itemize}
+    \item \textbf{Feature selection}: Choosing the most important variables.
+    \item \textbf{Dimensionality reduction}: Using techniques like \textbf{PCA}.
+    \item \textbf{Encoding}: Transforming categorical variables into numerical ones via methods like \textbf{one-hot encoding}.
+\end{itemize}
+
+\textbf{Importance:} Good \textbf{feature engineering} can significantly improve a model’s performance.
+
+
+\end{document}

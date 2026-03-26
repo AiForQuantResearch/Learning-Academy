@@ -1,0 +1,490 @@
+\documentclass[11pt]{article}
+
+% ======= PACKAGES =======
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\usepackage{tcolorbox}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+% ======= COLORS =======
+\definecolor{aiqrBlack}{RGB}{15,15,15}
+\definecolor{aiqrGold}{RGB}{199,161,0}
+\definecolor{aiqrBlue}{RGB}{28,88,174}
+
+% ======= SHORTCUTS =======
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+
+% ======= TITLE =======
+\title{\textbf{Optimization Algorithms in Machine Learning}}
+\author{AI for Quant Research \\ \textit{AiQR Academy}}
+\date{\today}
+
+% Title data
+\def\logofile{logo.jpg}
+\def\contactmail{aiforquantresearch@gmail.com}
+\def\updatedate{March 2026}
+
+\begin{document}
+
+\maketitle
+
+% ======= LOGO UNDER TITLE =======
+\begin{center}
+    \vspace{-0.5cm}
+    \includegraphics[width=0.25\textwidth]{\logofile}
+    \vspace{0.5cm}
+\end{center}
+
+\tableofcontents
+\newpage
+
+%=============================================================================
+\section{Introduction}
+%=============================================================================
+
+Optimization is at the heart of machine learning. Given a \textbf{loss function} $\mathcal{L}(\theta)$ parameterized by model parameters $\theta \in \R^d$, the goal is to find:
+\[
+\theta^* = \arg\min_{\theta} \mathcal{L}(\theta)
+\]
+In most practical ML settings, $\mathcal{L}$ is non-convex, high-dimensional, and evaluated on mini-batches of data. This motivates the development of first-order iterative methods that are computationally efficient, numerically stable, and adaptive to the geometry of the loss landscape.
+
+\medskip
+This document covers the most widely used optimization algorithms in modern ML, from vanilla gradient descent to adaptive methods. For each algorithm, we present the update rule, intuition, hyperparameters, and typical use in quantitative finance applications.
+
+\textbf{Common notation:}
+\begin{itemize}
+    \item $\theta_t$: parameters at iteration $t$
+    \item $g_t = \nabla_\theta \mathcal{L}(\theta_t)$: gradient at step $t$
+    \item $\eta$ (or $\alpha$): learning rate
+    \item $n$: total number of training samples
+    \item $B$: mini-batch size
+\end{itemize}
+
+%=============================================================================
+\section{Gradient Descent and Its Variants}
+%=============================================================================
+
+\subsection{Batch Gradient Descent (BGD)}
+
+\textbf{Batch Gradient Descent} computes the gradient of the loss over the entire training set before making a parameter update:
+\[
+\theta_{t+1} = \theta_t - \eta \, \frac{1}{n} \sum_{i=1}^{n} \nabla_\theta \ell(\theta_t; x_i, y_i)
+\]
+where $\ell(\theta; x_i, y_i)$ is the loss on a single sample.
+
+\textbf{Advantages:}
+\begin{itemize}
+    \item Stable and deterministic convergence for convex problems.
+    \item Exact gradient provides a smooth loss curve.
+\end{itemize}
+
+\textbf{Disadvantages:}
+\begin{itemize}
+    \item Extremely slow for large datasets (full pass over data per update).
+    \item Prone to getting stuck in saddle points or local minima.
+\end{itemize}
+
+\textbf{Example in Finance:} Fitting a linear factor model to cross-sectional returns where the dataset is small enough to process entirely (e.g., universe of 500 stocks, monthly rebalancing).
+
+\subsection{Stochastic Gradient Descent (SGD)}
+
+\textbf{SGD} updates the parameters using the gradient computed on a single randomly selected sample:
+\[
+\theta_{t+1} = \theta_t - \eta \, \nabla_\theta \ell(\theta_t; x_i, y_i)
+\]
+
+The gradient estimate is \textbf{unbiased} but has \textbf{high variance}, which causes oscillations around the optimum. In practice, this noise can help escape local minima.
+
+\textbf{Key hyperparameter:} Learning rate $\eta$. Too large $\Rightarrow$ divergence; too small $\Rightarrow$ slow convergence.
+
+\textbf{Example in Finance:} Online learning scenarios where new market data arrives sequentially (tick-by-tick) and the model must be updated incrementally.
+
+\subsection{Mini-Batch Stochastic Gradient Descent}
+
+The most commonly used variant in practice: the gradient is estimated over a \textbf{mini-batch} $\mathcal{B}_t \subset \{1, \dots, n\}$ of size $B$:
+\[
+\theta_{t+1} = \theta_t - \eta \, \frac{1}{B} \sum_{i \in \mathcal{B}_t} \nabla_\theta \ell(\theta_t; x_i, y_i)
+\]
+
+This balances the stability of BGD and the speed of SGD. Typical values: $B \in \{32, 64, 128, 256\}$.
+
+\textbf{Example in Finance:} Training a neural network for return prediction using daily bars on 3000 US equities over 10 years; each mini-batch contains 64 random (date, asset) pairs.
+
+%=============================================================================
+\section{Momentum-Based Methods}
+%=============================================================================
+
+\subsection{SGD with Momentum}
+
+A major limitation of vanilla SGD is slow progress in directions of low curvature and oscillations in directions of high curvature. \textbf{Momentum} addresses this by accumulating a velocity vector in the direction of persistent gradients:
+\[
+v_{t+1} = \beta v_t + (1 - \beta) \, g_t
+\]
+\[
+\theta_{t+1} = \theta_t - \eta \, v_{t+1}
+\]
+where $\beta \in [0, 1)$ is the momentum coefficient (typically $\beta = 0.9$). The velocity $v_t$ acts as an exponentially weighted moving average (EWMA) of past gradients.
+
+\textbf{Intuition:} Think of a ball rolling down a curved surface. Momentum builds up in flat directions and dampens oscillations in steep directions, accelerating convergence.
+
+\textbf{Example in Finance:} The EWMA of gradients is conceptually analogous to the EWMA used in volatility estimation (e.g., EWMA variance). A practitioner familiar with risk modeling will recognize this structure immediately.
+
+\subsection{Nesterov Accelerated Gradient (NAG)}
+
+\textbf{Nesterov momentum} modifies the gradient computation by evaluating the gradient at a ``look-ahead'' position:
+\[
+v_{t+1} = \beta v_t + \eta \, \nabla_\theta \mathcal{L}(\theta_t - \beta v_t)
+\]
+\[
+\theta_{t+1} = \theta_t - v_{t+1}
+\]
+
+By computing the gradient at $\theta_t - \beta v_t$ (where the momentum would take us), NAG corrects the update before it overshoots. This gives faster convergence than standard momentum, especially in convex settings (theoretical rate: $O(1/t^2)$ vs $O(1/t)$).
+
+%=============================================================================
+\section{Adaptive Learning Rate Methods}
+%=============================================================================
+
+A key insight is that different parameters may require different learning rates. Adaptive methods adjust $\eta$ per-parameter based on historical gradient information.
+
+\subsection{AdaGrad}
+
+\textbf{AdaGrad} (Adaptive Gradient) scales the learning rate inversely proportional to the square root of the sum of historical squared gradients:
+\[
+G_t = G_{t-1} + g_t \odot g_t \quad \text{(element-wise)}
+\]
+\[
+\theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{G_t + \epsilon}} \odot g_t
+\]
+where $\epsilon \approx 10^{-8}$ prevents division by zero, and $\odot$ denotes element-wise multiplication.
+
+\textbf{Intuition:} Parameters that receive large or frequent gradients get smaller updates (their accumulated sum $G_t$ is large). Parameters that rarely receive updates get larger effective learning rates.
+
+\textbf{Limitation:} The accumulated sum $G_t$ grows monotonically $\Rightarrow$ the effective learning rate shrinks to zero, causing training to stall. This is problematic for non-convex deep learning.
+
+\textbf{Example in Finance:} Useful for sparse feature scenarios, e.g., learning from rare economic events (central bank interventions) alongside frequent daily signals.
+
+\subsection{RMSProp}
+
+\textbf{RMSProp} (Root Mean Square Propagation) fixes AdaGrad's shrinking learning rate issue by using an \textbf{exponential moving average} of squared gradients instead of a cumulative sum:
+\[
+v_t = \rho \, v_{t-1} + (1 - \rho) \, g_t^2
+\]
+\[
+\theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{v_t + \epsilon}} \, g_t
+\]
+Typical values: $\rho = 0.9$, $\eta = 10^{-3}$, $\epsilon = 10^{-8}$.
+
+\textbf{Intuition:} The EMA $v_t$ tracks a \textit{recent} estimate of gradient magnitude, preventing $v_t$ from growing without bound.
+
+\textbf{Example in Finance:} Ideal for training RNNs on time-series of financial returns, where gradient magnitudes vary significantly over time (e.g., crisis vs. calm periods).
+
+\subsection{Adam (Adaptive Moment Estimation)}
+
+\textbf{Adam} is currently the most widely used optimizer in deep learning. It combines momentum (first moment) with RMSProp (second moment):
+
+\textbf{First moment (mean of gradients):}
+\[
+m_t = \beta_1 m_{t-1} + (1 - \beta_1) g_t
+\]
+
+\textbf{Second moment (uncentered variance of gradients):}
+\[
+v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2
+\]
+
+\textbf{Bias correction} (important at early iterations when $m_t$ and $v_t$ are initialized to zero):
+\[
+\hat{m}_t = \frac{m_t}{1 - \beta_1^t}, \qquad \hat{v}_t = \frac{v_t}{1 - \beta_2^t}
+\]
+
+\textbf{Parameter update:}
+\[
+\theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{\hat{v}_t} + \epsilon} \hat{m}_t
+\]
+
+\textbf{Default hyperparameters:} $\beta_1 = 0.9$, $\beta_2 = 0.999$, $\epsilon = 10^{-8}$, $\eta = 10^{-3}$.
+
+\textbf{Intuition:} Adam normalizes the gradient by its recent magnitude (via $\hat{v}_t$) and smooths it (via $\hat{m}_t$), making it robust to noisy gradients and sparse features simultaneously.
+
+\textbf{Example in Finance:} The default optimizer for training deep networks used in return forecasting, credit scoring, or options pricing via neural networks (e.g., Deep Hedging frameworks).
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=aiqrBlue, title=\textbf{Python implementation: Adam}]
+\begin{verbatim}
+import torch.optim as optim
+
+optimizer = optim.Adam(
+    model.parameters(),
+    lr=1e-3,
+    betas=(0.9, 0.999),
+    eps=1e-8,
+    weight_decay=1e-4  # L2 regularization
+)
+\end{verbatim}
+\end{tcolorbox}
+
+\subsection{AdamW}
+
+\textbf{AdamW} decouples weight decay from the gradient update. In standard Adam, L2 regularization is applied to the gradient before scaling, which distorts the adaptive step size. AdamW applies weight decay directly to the parameters:
+\[
+\theta_{t+1} = \theta_t - \eta \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \lambda \, \theta_t \right)
+\]
+where $\lambda$ is the weight decay coefficient. This is the recommended optimizer for \textbf{Transformer} and large language models.
+
+\subsection{AMSGrad}
+
+\textbf{AMSGrad} addresses a convergence failure of Adam in certain non-convex settings. It uses the maximum of past $v_t$ values to ensure the effective learning rate is monotonically non-increasing:
+\[
+\hat{v}_t = \max(\hat{v}_{t-1}, v_t)
+\]
+\[
+\theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{\hat{v}_t} + \epsilon} \hat{m}_t
+\]
+
+\subsection{Nadam}
+
+\textbf{Nadam} (Nesterov Adam) incorporates Nesterov momentum into Adam by replacing the standard momentum term $\hat{m}_t$ with a look-ahead version. The update becomes:
+\[
+\theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{\hat{v}_t} + \epsilon} \left( \beta_1 \hat{m}_t + \frac{(1-\beta_1)}{1 - \beta_1^t} g_t \right)
+\]
+
+%=============================================================================
+\section{Second-Order Methods}
+%=============================================================================
+
+First-order methods only use gradient information. \textbf{Second-order methods} additionally leverage the Hessian $H = \nabla^2 \mathcal{L}(\theta)$ (or an approximation) to incorporate curvature information.
+
+\subsection{Newton's Method}
+
+The exact Newton step solves:
+\[
+\theta_{t+1} = \theta_t - H_t^{-1} g_t
+\]
+
+Newton's method converges \textbf{quadratically} near the optimum. However, computing and inverting the Hessian costs $O(d^2)$ memory and $O(d^3)$ computation — prohibitive for neural networks with millions of parameters.
+
+\subsection{L-BFGS (Limited-memory BFGS)}
+
+\textbf{L-BFGS} approximates the inverse Hessian using the last $m$ gradient differences (typically $m \in [3, 20]$), requiring only $O(md)$ memory.
+
+\[
+\theta_{t+1} = \theta_t - \alpha_t H_t^{-1} g_t
+\]
+
+where $H_t^{-1}$ is the rank-$2m$ BFGS approximation updated at each step.
+
+\textbf{Typical use:} Full-batch optimization of shallow models or when the full dataset fits in memory. Common in scikit-learn's \texttt{LogisticRegression} (solver=\texttt{'lbfgs'}) and in factor model calibration.
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=aiqrBlue, title=\textbf{Python implementation: L-BFGS}]
+\begin{verbatim}
+from scipy.optimize import minimize
+
+result = minimize(
+    fun=loss_fn,
+    x0=theta_init,
+    jac=grad_fn,
+    method='L-BFGS-B',
+    options={'maxiter': 1000, 'ftol': 1e-9}
+)
+
+# In PyTorch (full-batch closure required):
+optimizer = torch.optim.LBFGS(
+    model.parameters(),
+    lr=1.0,
+    max_iter=20,
+    history_size=10
+)
+\end{verbatim}
+\end{tcolorbox}
+
+%=============================================================================
+\section{Learning Rate Scheduling}
+%=============================================================================
+
+The learning rate $\eta$ is the most critical hyperparameter. Scheduling strategies adapt $\eta$ over training.
+
+\subsection{Step Decay}
+
+The learning rate is reduced by a factor $\gamma$ every $k$ epochs:
+\[
+\eta_t = \eta_0 \cdot \gamma^{\lfloor t / k \rfloor}
+\]
+Typical: $\gamma = 0.1$, $k = 30$ epochs.
+
+\subsection{Cosine Annealing}
+
+Smoothly decreases $\eta$ following a cosine curve:
+\[
+\eta_t = \eta_{\min} + \frac{1}{2}(\eta_{\max} - \eta_{\min}) \left(1 + \cos\left(\frac{\pi t}{T}\right)\right)
+\]
+
+Widely used in modern deep learning. Can be combined with \textbf{warm restarts} (cosine annealing with restarts, SGDR).
+
+\subsection{Warmup}
+
+In Transformer training, the learning rate is linearly increased from $0$ to $\eta_{\max}$ over $T_{\text{warmup}}$ steps, then decayed:
+\[
+\eta_t = \eta_{\max} \cdot \min\left(\frac{t}{T_{\text{warmup}}}, \left(\frac{T_{\text{warmup}}}{t}\right)^{0.5}\right)
+\]
+
+\subsection{ReduceLROnPlateau}
+
+Reduces $\eta$ when a validation metric stops improving. Useful when it is hard to specify a schedule in advance.
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=aiqrBlue, title=\textbf{Python implementation: Scheduling}]
+\begin{verbatim}
+from torch.optim.lr_scheduler import (
+    StepLR, CosineAnnealingLR, ReduceLROnPlateau
+)
+
+scheduler = CosineAnnealingLR(optimizer, T_max=100, eta_min=1e-6)
+
+for epoch in range(num_epochs):
+    train(...)
+    scheduler.step()
+\end{verbatim}
+\end{tcolorbox}
+
+%=============================================================================
+\section{Regularization in Optimization}
+%=============================================================================
+
+Regularization constrains the optimizer by adding a penalty to the loss function, reducing overfitting.
+
+\subsection{L2 Regularization (Weight Decay)}
+
+\[
+\mathcal{L}_{\text{reg}}(\theta) = \mathcal{L}(\theta) + \frac{\lambda}{2} \|\theta\|_2^2
+\]
+
+The gradient becomes $g_t + \lambda \theta_t$, which shrinks weights towards zero at each update. In AdamW, the decay is applied directly to weights without contaminating the adaptive step size.
+
+\subsection{L1 Regularization (Lasso)}
+
+\[
+\mathcal{L}_{\text{reg}}(\theta) = \mathcal{L}(\theta) + \lambda \|\theta\|_1
+\]
+
+L1 induces \textbf{sparsity}: many weights become exactly zero. Useful for feature selection in high-dimensional factor models.
+
+\subsection{Dropout as Implicit Regularization}
+
+During training, neurons are randomly set to zero with probability $p$ (typically $p=0.5$). This prevents co-adaptation and acts as training an ensemble of thinned networks. At inference, all neurons are active but scaled by $(1-p)$.
+
+%=============================================================================
+\section{Practical Considerations for Quant Applications}
+%=============================================================================
+
+\subsection{Gradient Clipping}
+
+In financial time-series models (RNNs, LSTMs), gradients can explode due to long sequences. \textbf{Gradient clipping} caps the gradient norm:
+\[
+g_t \leftarrow g_t \cdot \min\left(1, \frac{\tau}{\|g_t\|}\right)
+\]
+Typical threshold: $\tau = 1.0$ or $5.0$.
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=aiqrBlue, title=\textbf{Python implementation: Gradient Clipping}]
+\begin{verbatim}
+torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+optimizer.step()
+\end{verbatim}
+\end{tcolorbox}
+
+\subsection{Batch Normalization}
+
+\textbf{Batch Normalization} normalizes activations within each mini-batch, reducing internal covariate shift. This allows using larger learning rates and accelerates convergence. However, it can be problematic for small batch sizes common in finance.
+
+\subsection{Early Stopping}
+
+Monitor validation loss and stop training when it stops improving. This is equivalent to L2 regularization for linear models and prevents overfitting on financial data.
+
+\subsection{Optimizer Choice Guide}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Setting} & \textbf{Recommended Optimizer} & \textbf{Notes} \\
+\midrule
+Small dataset / convex model & L-BFGS & Best convergence \\
+Large dataset / deep model & Adam or AdamW & Robust default \\
+NLP / Transformer & AdamW + warmup & De-facto standard \\
+RL / policy gradients & Adam & Noisy gradients \\
+Research / fine-tuning & SGD + Nesterov & Better generalization \\
+Time-series (RNN/LSTM) & RMSProp or Adam & With gradient clipping \\
+Factor model calibration & L-BFGS or scipy & Low-dim, smooth loss \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=============================================================================
+\section{Convergence Theory}
+%=============================================================================
+
+\subsection{Convex Case}
+
+For a $\mu$-strongly convex, $L$-smooth loss, gradient descent with $\eta = 1/L$ converges linearly:
+\[
+\mathcal{L}(\theta_t) - \mathcal{L}(\theta^*) \leq \left(1 - \frac{\mu}{L}\right)^t \left(\mathcal{L}(\theta_0) - \mathcal{L}(\theta^*)\right)
+\]
+The ratio $\kappa = L/\mu$ (condition number) governs convergence speed. Momentum methods achieve rate $O\left(\left(1 - \sqrt{\mu/L}\right)^t\right)$, optimal for first-order methods.
+
+\subsection{Non-Convex Case}
+
+For non-convex objectives, convergence is measured via the gradient norm. SGD converges to a stationary point ($\|\nabla \mathcal{L}\| = 0$) under mild assumptions:
+\[
+\min_{t=0}^{T} \E\left[\|\nabla \mathcal{L}(\theta_t)\|^2\right] = O\left(\frac{1}{\sqrt{T}}\right)
+\]
+
+Adam's convergence guarantees in non-convex settings are more subtle; AMSGrad was proposed to fix convergence issues of Adam on adversarial examples.
+
+\subsection{The Role of Noise in SGD}
+
+The stochastic noise in mini-batch SGD is not purely harmful: it acts as a form of implicit regularization. SGD solutions tend to lie in \textbf{flat minima} of the loss landscape, which generalize better than sharp minima found by full-batch methods. This observation, studied by Keskar et al. (2017), is particularly relevant in finance where out-of-sample generalization is paramount.
+
+%=============================================================================
+\section{Summary Comparison}
+%=============================================================================
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Algorithm} & \textbf{Adaptive LR} & \textbf{Momentum} & \textbf{Memory} & \textbf{Convergence} \\
+\midrule
+SGD & No & No & $O(d)$ & $O(1/\sqrt{T})$ \\
+SGD + Momentum & No & Yes & $O(d)$ & $O(1/T)$ \\
+NAG & No & Yes (look-ahead) & $O(d)$ & $O(1/T^2)$ \\
+AdaGrad & Yes & No & $O(d)$ & Stalls \\
+RMSProp & Yes & No & $O(d)$ & Good \\
+Adam & Yes & Yes & $O(d)$ & Good \\
+AdamW & Yes & Yes & $O(d)$ & Best (w/ WD) \\
+L-BFGS & Approx. 2nd order & No & $O(md)$ & Superlinear \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+
+\noindent\textit{d: number of parameters. m: history size in L-BFGS. WD: weight decay.}
+
+\end{document}

@@ -1,0 +1,266 @@
+\documentclass[11pt]{article}
+
+% ======= PACKAGES =======
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{tcolorbox}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{graphicx}   % for logo
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+% ======= COLORS =======
+\definecolor{aiqrBlack}{RGB}{15,15,15}
+\definecolor{aiqrGold}{RGB}{199,161,0}
+\definecolor{aiqrBlue}{RGB}{28,88,174}
+
+% ======= SHORTCUTS =======
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+
+% ======= TITLE =======
+\title{Linear Methods for Classification}
+\author{AI for Quant Research \\ \textit{AiQR Academy}}
+\date{\today}
+
+% Title data
+\def\logofile{logo.jpg}
+\def\contactmail{aiforquantresearch@gmail.com}
+\def\updatedate{October 2025}
+
+\begin{document}
+
+\maketitle
+
+% ======= LOGO UNDER TITLE =======
+\begin{center}
+    \vspace{-0.5cm}
+    \includegraphics[width=0.25\textwidth]{\logofile}
+    \vspace{0.5cm}
+\end{center}
+
+\tableofcontents
+\newpage
+
+Classification is a fundamental task in machine learning, where the goal is to assign a categorical label to a given input. Logistic regression is a probabilistic linear model widely used for binary classification, and it can be extended to multi-class problems using softmax regression.
+
+\section{Logistic Regression}
+
+Logistic regression is a widely used algorithm for binary classification. It models the probability that a given input belongs to the positive class using the logistic (sigmoid) function:
+\[
+P(y=1 | \mathbf{x}; \theta) = \sigma(\theta^T \mathbf{x}) = \frac{1}{1 + \exp(-\theta^T \mathbf{x})}
+\]
+
+The decision boundary is defined as:
+\[
+h_\theta(\mathbf{x}) = 
+\begin{cases}
+1 & \text{if } \sigma(\theta^T \mathbf{x}) \geq 0.5 \\
+0 & \text{if } \sigma(\theta^T \mathbf{x}) < 0.5
+\end{cases}
+\]
+This defines a linear decision boundary where \( \theta^T \mathbf{x} = 0 \).
+
+\subsection{The Logistic Regression Cost Function}
+
+In logistic regression, we model the probability of the positive class (class 1) using the logistic (sigmoid) function:
+\[
+P(y=1 \mid \mathbf{x}; \theta) = \sigma(\theta^T \mathbf{x}) = \frac{1}{1 + \exp(-\theta^T \mathbf{x})}
+\]
+For class 0 (negative class), the probability is:
+\[
+P(y=0 \mid \mathbf{x}; \theta) = 1 - \sigma(\theta^T \mathbf{x})
+\]
+
+Given a dataset of \( m \) training examples, where \( \mathbf{x}^{(i)} \) represents the feature vector for the \( i \)-th example and \( y^{(i)} \) is the corresponding label, we aim to find the parameters \( \theta \) that maximize the likelihood of the observed labels.
+
+\subsubsection{Likelihood Function}
+
+The likelihood function for logistic regression is the probability of observing the actual labels \( y^{(i)} \) given the input features \( \mathbf{x}^{(i)} \) and the model parameters \( \theta \). For a single training example, the likelihood can be written as:
+\[
+P(y^{(i)} \mid \mathbf{x}^{(i)}; \theta) = 
+\begin{cases} 
+\sigma(\theta^T \mathbf{x}^{(i)}) & \text{if } y^{(i)} = 1 \\
+1 - \sigma(\theta^T \mathbf{x}^{(i)}) & \text{if } y^{(i)} = 0 
+\end{cases}
+\]
+
+This expression can be rewritten in a compact form using the following identity:
+\[
+P(y^{(i)} \mid \mathbf{x}^{(i)}; \theta) = \sigma(\theta^T \mathbf{x}^{(i)})^{y^{(i)}} \cdot (1 - \sigma(\theta^T \mathbf{x}^{(i)}))^{(1 - y^{(i)})}
+\]
+
+This formula works for both \( y^{(i)} = 1 \) and \( y^{(i)} = 0 \), because:
+\begin{itemize}
+    \item When \( y^{(i)} = 1 \), the second term \( (1 - \sigma(\theta^T \mathbf{x}^{(i)}))^{(1 - y^{(i)})} \) becomes 1.
+    \item When \( y^{(i)} = 0 \), the first term \( \sigma(\theta^T \mathbf{x}^{(i)})^{y^{(i)}} \) becomes 1.
+\end{itemize}
+
+The likelihood function for the entire dataset, assuming the examples are independent, is the product of the individual probabilities:
+\[
+\mathcal{L}(\theta) = \prod_{i=1}^{m} P(y^{(i)} \mid \mathbf{x}^{(i)}; \theta) = \prod_{i=1}^{m} \sigma(\theta^T \mathbf{x}^{(i)})^{y^{(i)}} \cdot (1 - \sigma(\theta^T \mathbf{x}^{(i)}))^{(1 - y^{(i)})}
+\]
+
+\subsubsection{Log-Likelihood Function}
+
+Instead of maximizing the likelihood function \( \mathcal{L}(\theta) \), we maximize the log-likelihood function, which is more convenient because it turns the product into a sum:
+\[
+\ell(\theta) = \log \mathcal{L}(\theta) = \sum_{i=1}^{m} \left[ y^{(i)} \log \sigma(\theta^T \mathbf{x}^{(i)}) + (1 - y^{(i)}) \log(1 - \sigma(\theta^T \mathbf{x}^{(i)})) \right]
+\]
+
+This is the log-likelihood function. In logistic regression, we maximize this log-likelihood to find the optimal parameters \( \theta \).
+
+\subsubsection{Negative Log-Likelihood (Cost Function)}
+
+In practice, we usually minimize a function, rather than maximize, so we take the negative log-likelihood as our cost function. This gives us the cross-entropy loss:
+\[
+J(\theta) = - \ell(\theta) = - \sum_{i=1}^{m} \left[ y^{(i)} \log \sigma(\theta^T \mathbf{x}^{(i)}) + (1 - y^{(i)}) \log(1 - \sigma(\theta^T \mathbf{x}^{(i)})) \right]
+\]
+
+Dividing by the number of training examples \( m \) to normalize the cost function:
+\[
+J(\theta) = - \frac{1}{m} \sum_{i=1}^{m} \left[ y^{(i)} \log \sigma(\theta^T \mathbf{x}^{(i)}) + (1 - y^{(i)}) \log(1 - \sigma(\theta^T \mathbf{x}^{(i)})) \right]
+\]
+
+This is the cost function (or loss function) for logistic regression. It represents the error between the true labels \( y^{(i)} \) and the predicted probabilities \( \sigma(\theta^T \mathbf{x}^{(i)}) \).
+
+
+
+
+
+
+
+\subsection{Gradient of the Cost Function}
+
+To compute the gradient of the cost function \( J(\theta) \) with respect to each parameter \( \theta_j \), we begin with the cost function for logistic regression:
+
+\[
+J(\theta) = - \frac{1}{m} \sum_{i=1}^{m} \left[ y^{(i)} \log \sigma(\theta^T \mathbf{x}^{(i)}) + (1 - y^{(i)}) \log(1 - \sigma(\theta^T \mathbf{x}^{(i)})) \right]
+\]
+
+Where:
+\begin{itemize}
+    \item \( \sigma(\theta^T \mathbf{x}^{(i)}) = \frac{1}{1 + \exp(-\theta^T \mathbf{x}^{(i)})} \) is the predicted probability for the \( i \)-th training example.
+    \item \( m \) is the number of training examples.
+    \item \( y^{(i)} \) is the actual label (0 or 1) for the \( i \)-th training example.
+\end{itemize}
+
+\subsubsection*{Step 1: Derivative of the Cost Function}
+
+We take the partial derivative of \( J(\theta) \) with respect to \( \theta_j \):
+
+\[
+\frac{\partial J(\theta)}{\partial \theta_j} = - \frac{1}{m} \sum_{i=1}^{m} \left[ \frac{y^{(i)}}{\sigma(\theta^T \mathbf{x}^{(i)})} \frac{\partial \sigma(\theta^T \mathbf{x}^{(i)})}{\partial \theta_j} - \frac{1 - y^{(i)}}{1 - \sigma(\theta^T \mathbf{x}^{(i)})} \frac{\partial \sigma(\theta^T \mathbf{x}^{(i)})}{\partial \theta_j} \right]
+\]
+
+\subsubsection*{Step 2: Derivative of the Sigmoid Function}
+
+The derivative of the sigmoid function \( \sigma(z) \) is:
+\[
+\frac{\partial \sigma(z)}{\partial z} = \sigma(z) (1 - \sigma(z))
+\]
+
+Therefore, the derivative of \( \sigma(\theta^T \mathbf{x}^{(i)}) \) with respect to \( \theta_j \) is:
+\[
+\frac{\partial \sigma(\theta^T \mathbf{x}^{(i)})}{\partial \theta_j} = \sigma(\theta^T \mathbf{x}^{(i)}) \left( 1 - \sigma(\theta^T \mathbf{x}^{(i)}) \right) x_j^{(i)}
+\]
+
+\subsubsection*{Step 3: Substituting the Derivative}
+
+Substituting this into the gradient expression:
+
+\[
+\frac{\partial J(\theta)}{\partial \theta_j} = - \frac{1}{m} \sum_{i=1}^{m} \left[ \frac{y^{(i)}}{\sigma(\theta^T \mathbf{x}^{(i)})} \cdot \sigma(\theta^T \mathbf{x}^{(i)}) \cdot (1 - \sigma(\theta^T \mathbf{x}^{(i)})) x_j^{(i)} \right.
+\]
+\[
+\left. - \frac{1 - y^{(i)}}{1 - \sigma(\theta^T \mathbf{x}^{(i)})} \cdot \sigma(\theta^T \mathbf{x}^{(i)}) \cdot (1 - \sigma(\theta^T \mathbf{x}^{(i)})) x_j^{(i)} \right]
+\]
+
+\subsubsection*{Step 4: Simplifying the Expression}
+
+After simplification, we get:
+
+\[
+\frac{\partial J(\theta)}{\partial \theta_j} = \frac{1}{m} \sum_{i=1}^{m} \left( \sigma(\theta^T \mathbf{x}^{(i)}) - y^{(i)}) x_j^{(i)} \right)
+\]
+
+Thus, the gradient of the cost function with respect to \( \theta_j \) is:
+
+\[
+\frac{\partial J(\theta)}{\partial \theta_j} = \frac{1}{m} \sum_{i=1}^{m} \left( \sigma(\theta^T \mathbf{x}^{(i)}) - y^{(i)}) x_j^{(i)} \right)
+\]
+
+This gradient is used in gradient descent to update the parameters \( \theta_j \).
+
+\subsection{Regularization}
+
+To prevent overfitting, we can add regularization to the cost function:
+
+- **L2 Regularization (Ridge)**:
+\[
+J(\theta) = J(\theta) + \frac{\lambda}{2m} \sum_{j=1}^{n} \theta_j^2
+\]
+- **L1 Regularization (Lasso)**:
+\[
+J(\theta) = J(\theta) + \frac{\lambda}{m} \sum_{j=1}^{n} |\theta_j|
+\]
+
+\subsection{Limitations of Logistic Regression}
+
+- Logistic regression assumes a linear decision boundary, which may not be suitable for complex data.
+- It is sensitive to outliers and requires feature scaling for optimal performance.
+
+\section{The Perceptron Learning Algorithm}
+
+The perceptron algorithm is one of the earliest supervised learning algorithms for binary classification. It is a linear classifier that updates its weights based on misclassifications. The goal of the perceptron is to find a linear decision boundary that separates the data points into two classes.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=1\textwidth]{figures/perceptron-math.png}
+    \caption{Perceptron model with input features and weights.}
+\end{figure}
+
+\subsection{Mathematical Formulation}
+
+Given an input vector \( \mathbf{x} = [x_1, x_2, \dots, x_n] \), the perceptron assigns it to one of two classes using the following decision rule:
+\[
+h_\theta(\mathbf{x}) = 
+\begin{cases}
+1 & \text{if } \theta^T \mathbf{x} + \theta_0 \geq 0 \\
+0 & \text{if } \theta^T \mathbf{x} + \theta_0 < 0
+\end{cases}
+\]
+The perceptron computes the weighted sum \( \theta^T \mathbf{x} + \theta_0 \) and applies a threshold at 0 to make its prediction.
+
+
+
+\subsection{Advantages and Limitations}
+
+\textbf{Advantages:}
+\begin{itemize}
+    \item Simple and easy to implement.
+    \item Guaranteed convergence for linearly separable data.
+\end{itemize}
+
+\textbf{Limitations:}
+\begin{itemize}
+    \item Fails to converge if the data is not linearly separable.
+    \item Cannot handle non-linear decision boundaries.
+\end{itemize}
+
+\end{document}
